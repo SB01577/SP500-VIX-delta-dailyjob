@@ -236,20 +236,34 @@ def main() -> None:
     df["VIX_SP500_Ratio"] = (df["VIX_Close"] / df["SP500_Close"]).round(6)
 
     # Neue Options-Spalten initialisieren (damit historische Zeilen sauber leer bleiben)
-    greek_cols = [
-        "Options_Proxy",
-        "Options_Expiry",
-        "Options_Status",
-        "Proxy_Spot",
-        "ATM_Call_Delta",
-        "ATM_Call_Gamma",
-        "ATM_Put_Delta",
-        "ATM_Put_Gamma",
-        "Net_ATM_Gamma_Proxy",
-    ]
-    for col in greek_cols:
-        if col not in df.columns:
-            df[col] = np.nan
+   # Neue Options-Spalten initialisieren
+# Textspalten erhalten den Datentyp object,
+# numerische Spalten den Datentyp float64.
+
+text_cols = [
+    "Options_Proxy",
+    "Options_Expiry",
+    "Options_Status",
+]
+
+numeric_cols = [
+    "Proxy_Spot",
+    "ATM_Call_Delta",
+    "ATM_Call_Gamma",
+    "ATM_Put_Delta",
+    "ATM_Put_Gamma",
+    "Net_ATM_Gamma_Proxy",
+]
+
+greek_cols = text_cols + numeric_cols
+
+for col in text_cols:
+    if col not in df.columns:
+        df[col] = pd.Series(index=df.index, dtype="object")
+
+for col in numeric_cols:
+    if col not in df.columns:
+        df[col] = np.nan
 
     greeks = fetch_atm_greeks_proxy(proxy_ticker="SPY", risk_free_rate=0.04)
     latest_date = df.index[-1]
