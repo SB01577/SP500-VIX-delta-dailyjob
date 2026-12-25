@@ -39,3 +39,4 @@ df.to_csv(file, index=False)
 print(f"S&P 500 am {date}: {float(latest):.2f}")
 print(f"Gespeichert in {file}")
 
+# test
