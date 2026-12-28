@@ -43,13 +43,14 @@ def handelszeiten(zeitpunkt):
     return None, abgeschlossen.index[-1].date()
 
 
-def yahoo_kurs(zeitpunkt, sitzung):
+def yahoo_kurs(sitzung):
     try:
         daten = yf.Ticker("^GSPC").history(period="1d", interval="1m", auto_adjust=False)
     except Exception:
         raise Datenfehler("Yahoo-Abruf fehlgeschlagen; Netzwerk und Yahoo-Verfügbarkeit prüfen.") from None
     if daten.empty or "Close" not in daten:
         raise Datenfehler("Yahoo lieferte keinen S&P-500-Kurs.")
+    zeitpunkt = datetime.now(timezone.utc)
     try:
         daten = daten.sort_index()
         kurszeit = pd.Timestamp(daten.index[-1])
@@ -93,7 +94,7 @@ def fred_kurs(sitzungsdatum):
 def kurs_abrufen(zeitpunkt):
     sitzung, sitzungsdatum = handelszeiten(zeitpunkt)
     if sitzung is not None:
-        return yahoo_kurs(zeitpunkt, sitzung)
+        return yahoo_kurs(sitzung)
     return fred_kurs(sitzungsdatum)
 
 

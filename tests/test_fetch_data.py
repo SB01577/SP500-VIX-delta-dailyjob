@@ -68,6 +68,9 @@ class YahooTests(unittest.TestCase):
     def setUp(self):
         self.now = moment("2025-01-06T20:00:00")
         self.session = fetch.handelszeiten(self.now)[0]
+        clock = patch.object(fetch, "datetime")
+        self.addCleanup(clock.stop)
+        clock.start().now.return_value = self.now
 
     @patch.object(fetch.yf, "Ticker")
     def test_zeit_und_kurs(self, ticker):
@@ -84,23 +87,33 @@ class YahooTests(unittest.TestCase):
                 ticker.return_value.history.return_value = yahoo_data(timestamp, value)
                 if valid:
                     with redirect_stdout(io.StringIO()) as output:
-                        self.assertEqual(fetch.yahoo_kurs(self.now, self.session), 6000)
+                        self.assertEqual(fetch.yahoo_kurs(self.session), 6000)
                     self.assertIn("Yahoo Finance", output.getvalue())
                     self.assertIn("2025-01-06", output.getvalue())
                 else:
                     with self.assertRaises(fetch.Datenfehler):
-                        fetch.yahoo_kurs(self.now, self.session)
+                        fetch.yahoo_kurs(self.session)
         ticker.assert_called_with("^GSPC")
 
     @patch.object(fetch.yf, "Ticker")
     def test_leere_daten_und_netzwerkfehler(self, ticker):
         ticker.return_value.history.return_value = pd.DataFrame()
         with self.assertRaises(fetch.Datenfehler):
-            fetch.yahoo_kurs(self.now, self.session)
+            fetch.yahoo_kurs(self.session)
         ticker.return_value.history.side_effect = RuntimeError("sensitive exception")
         with self.assertRaises(fetch.Datenfehler) as error:
-            fetch.yahoo_kurs(self.now, self.session)
+            fetch.yahoo_kurs(self.session)
         self.assertNotIn("sensitive exception", str(error.exception))
+
+    @patch.object(fetch.yf, "Ticker")
+    def test_alter_nach_netzwerkabruf_pruefen(self, ticker):
+        def delayed_history(**kwargs):
+            fetch.datetime.now.return_value = moment("2025-01-06T20:01:00")
+            return yahoo_data("2025-01-06T19:00:00Z")
+
+        ticker.return_value.history.side_effect = delayed_history
+        with self.assertRaises(fetch.Datenfehler):
+            fetch.yahoo_kurs(self.session)
 
 
 class FredTests(unittest.TestCase):
