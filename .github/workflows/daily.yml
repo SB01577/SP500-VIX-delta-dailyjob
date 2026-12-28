@@ -2,7 +2,7 @@ name: Tägliche Finanzdaten
 
 on:
   schedule:
-    # Jeden Werktag um 22:30 Uhr UTC (nach US-Börsenschluss)
+    # Jeden Werktag um 22:30 Uhr UTC (nach US-Börsensschluss)
     - cron: '30 22 * * 1-5'
   workflow_dispatch: # Erlaubt auch manuelles Starten per Klick
 
@@ -28,13 +28,13 @@ jobs:
       - name: Pakete installieren
         run: pip install yfinance pandas
 
-      - name: CSV-Datei sicherstellen
+      - name: CSV-Datei initialisieren
         run: |
-          if [ -f "sp500_vix_tagesdaten.csv" ]; then
-            echo "CSV-Datei ist bereits vorhanden."
+          if [ ! -s "sp500_vix_tagesdaten.csv" ]; then
+            printf '%s\n' 'Datum,Uhrzeit,Kurs S&P500,VIX S&P500,Gamma S&P500,Delta S&P500' > sp500_vix_tagesdaten.csv
+            echo "CSV-Datei mit Spaltenüberschriften initialisiert."
           else
-            echo "CSV-Datei fehlt und wird erstellt."
-            touch sp500_vix_tagesdaten.csv
+            echo "CSV-Datei ist bereits vorhanden und nicht leer."
           fi
 
       - name: Skript ausführen
