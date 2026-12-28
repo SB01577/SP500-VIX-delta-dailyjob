@@ -26,7 +26,7 @@ jobs:
           python-version: '3.12'
 
       - name: Pakete installieren
-        run: pip install yfinance pandas
+        run: pip install yfinance pandas pandas-market-calendars
 
       - name: CSV-Datei initialisieren
         run: |
@@ -38,6 +38,8 @@ jobs:
           fi
 
       - name: Skript ausführen
+        env:
+          FRED_API_KEY: ${{ secrets.FRED_API_KEY }}
         run: python .github/workflows/fetch_data.py
 
       - name: Ergebnisse speichern
