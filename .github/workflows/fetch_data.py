@@ -43,9 +43,9 @@ def handelszeiten(zeitpunkt):
     return None, abgeschlossen.index[-1].date()
 
 
-def yahoo_kurs(sitzung):
+def yahoo_kurs(sitzung, symbol="^GSPC"):
     try:
-        daten = yf.Ticker("^GSPC").history(period="1d", interval="1m", auto_adjust=False)
+        daten = yf.Ticker(symbol).history(period="1d", interval="1m", auto_adjust=False)
     except Exception:
         raise Datenfehler("Yahoo-Abruf fehlgeschlagen; Netzwerk und Yahoo-Verfügbarkeit prüfen.") from None
     if daten.empty or "Close" not in daten:
@@ -62,13 +62,13 @@ def yahoo_kurs(sitzung):
     if not (sitzung["market_open"] <= kurszeit <= zeitpunkt) or zeitpunkt - kurszeit > timedelta(minutes=60):
         raise Datenfehler("Yahoo-Kurszeitpunkt liegt in der Zukunft, vor Handelsbeginn oder ist älter als 60 Minuten.")
     kurs = gueltiger_kurs(daten["Close"].iloc[-1])
-    print(f"Quelle: Yahoo Finance (^GSPC), Beobachtung: {kurszeit.isoformat()}")
+    print(f"Quelle: Yahoo Finance ({symbol}), Beobachtung: {kurszeit.isoformat()}")
     return kurs
 
 
-def yahoo_schlusskurs(sitzungsdatum):
+def yahoo_schlusskurs(sitzungsdatum, symbol="^GSPC"):
     try:
-        daten = yf.Ticker("^GSPC").history(
+        daten = yf.Ticker(symbol).history(
             start=sitzungsdatum.isoformat(),
             end=(sitzungsdatum + timedelta(days=1)).isoformat(),
             interval="1d", auto_adjust=False,
@@ -80,17 +80,17 @@ def yahoo_schlusskurs(sitzungsdatum):
     if [i.date() for i in daten.index] != [sitzungsdatum]:
         raise Datenfehler("Yahoo-Schlusskurs gehört nicht zur letzten abgeschlossenen Sitzung.")
     kurs = gueltiger_kurs(daten["Close"].iloc[-1])
-    print(f"Quelle: Yahoo Finance (^GSPC), Schlusskurs vom {sitzungsdatum.isoformat()}")
+    print(f"Quelle: Yahoo Finance ({symbol}), Schlusskurs vom {sitzungsdatum.isoformat()}")
     return kurs
 
 
-def fred_kurs(sitzungsdatum):
+def fred_kurs(sitzungsdatum, serie="SP500"):
     api_key = os.environ.get("FRED_API_KEY")
     if not api_key:
         raise Datenfehler("FRED_API_KEY fehlt; GitHub-Secret bzw. Umgebungsvariable setzen.")
     datum = sitzungsdatum.isoformat()
     parameter = urlencode({
-        "series_id": "SP500", "api_key": api_key, "file_type": "json",
+        "series_id": serie, "api_key": api_key, "file_type": "json",
         "observation_start": datum, "observation_end": datum,
     })
     try:
@@ -105,23 +105,23 @@ def fred_kurs(sitzungsdatum):
         kurs = gueltiger_kurs(beobachtungen[0].get("value"))
     except Datenfehler:
         raise Datenfehler(f"FRED-Schlusskurs für die letzte abgeschlossene Sitzung {datum} fehlt oder ist ungültig; später erneut ausführen.") from None
-    print(f"Quelle: FRED (SP500), Beobachtungsdatum: {datum}")
+    print(f"Quelle: FRED ({serie}), Beobachtungsdatum: {datum}")
     return kurs
 
 
-def kurs_abrufen(zeitpunkt):
+def kurs_abrufen(zeitpunkt, yahoo_symbol="^GSPC", fred_serie="SP500"):
     sitzung, sitzungsdatum = handelszeiten(zeitpunkt)
     if sitzung is not None:
-        return yahoo_kurs(sitzung)
+        return yahoo_kurs(sitzung, yahoo_symbol)
     # FRED veröffentlicht den Schlusskurs erst mit Verzögerung; Yahoo ist zuerst verfügbar.
     try:
-        return yahoo_schlusskurs(sitzungsdatum)
+        return yahoo_schlusskurs(sitzungsdatum, yahoo_symbol)
     except Datenfehler as fehler:
         print(f"Hinweis: {fehler} Weiche auf FRED aus.", file=sys.stderr)
-    return fred_kurs(sitzungsdatum)
+    return fred_kurs(sitzungsdatum, fred_serie)
 
 
-def csv_anhaengen(csv_datei, kurs, zeitpunkt):
+def csv_anhaengen(csv_datei, kurs, vix, zeitpunkt):
     datei_ist_leer = not csv_datei.exists() or csv_datei.stat().st_size == 0
     if not datei_ist_leer:
         with csv_datei.open("rb") as datei:
@@ -139,14 +139,15 @@ def csv_anhaengen(csv_datei, kurs, zeitpunkt):
                 "Datum", "Uhrzeit", "Kurs S&P500", "VIX S&P500",
                 "Gamma S&P500", "Delta S&P500",
             ])
-        writer.writerow([zeitpunkt.strftime("%d-%m-%Y"), zeitpunkt.strftime("%H:%M"), kurs, "", "", ""])
+        writer.writerow([zeitpunkt.strftime("%d-%m-%Y"), zeitpunkt.strftime("%H:%M"), kurs, vix, "", ""])
 
 
 def main():
     try:
         kurs = kurs_abrufen(datetime.now(timezone.utc))
+        vix = kurs_abrufen(datetime.now(timezone.utc), "^VIX", "VIXCLS")
         zeitpunkt = datetime.now(timezone.utc)
-        csv_anhaengen(Path("sp500_vix_tagesdaten.csv"), kurs, zeitpunkt)
+        csv_anhaengen(Path("sp500_vix_tagesdaten.csv"), kurs, vix, zeitpunkt)
     except Datenfehler as fehler:
         print(f"Fehler: {fehler}", file=sys.stderr)
         return 1

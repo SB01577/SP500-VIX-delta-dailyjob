@@ -169,7 +169,7 @@ class CsvTests(unittest.TestCase):
                         path.unlink()
                     if existing is not None:
                         path.write_bytes(existing)
-                    fetch.csv_anhaengen(path, 6000.5, moment("2025-07-03T17:02:00"))
+                    fetch.csv_anhaengen(path, 6000.5, 15.25, moment("2025-07-03T17:02:00"))
                     with path.open(newline="", encoding="utf-8") as file:
                         rows = list(csv.reader(file))
                     if not existing:
@@ -178,7 +178,7 @@ class CsvTests(unittest.TestCase):
                     else:
                         self.assertEqual(rows[:2], [["header"], ["old", "row"]])
                         self.assertEqual(len(rows), 3)
-                    self.assertEqual(rows[-1], ["03-07-2025", "17:02", "6000.5", "", "", ""])
+                    self.assertEqual(rows[-1], ["03-07-2025", "17:02", "6000.5", "15.25", "", ""])
 
     def test_keine_aenderung_bei_fehler_und_utc_zeit_nach_abruf(self):
         with tempfile.TemporaryDirectory() as directory:
@@ -190,12 +190,12 @@ class CsvTests(unittest.TestCase):
                 self.assertEqual(fetch.main(), 1)
             self.assertEqual(path.read_bytes(), b"existing")
             with patch.object(fetch, "Path", return_value=path), \
-                 patch.object(fetch, "kurs_abrufen", return_value=6000), \
+                 patch.object(fetch, "kurs_abrufen", side_effect=[6000, 15.5]), \
                  patch.object(fetch, "datetime") as clock:
-                clock.now.side_effect = [moment("2025-07-03T17:00:00"), moment("2025-07-03T17:01:00")]
+                clock.now.side_effect = [moment("2025-07-03T17:00:00"), moment("2025-07-03T17:00:30"), moment("2025-07-03T17:01:00")]
                 self.assertEqual(fetch.main(), 0)
-                self.assertEqual(clock.now.call_args_list[1].args, (UTC,))
-            self.assertTrue(path.read_bytes().endswith(b"03-07-2025,17:01,6000,,,\r\n"))
+                self.assertEqual(clock.now.call_args_list[2].args, (UTC,))
+            self.assertTrue(path.read_bytes().endswith(b"03-07-2025,17:01,6000,15.5,,\r\n"))
 
 
 if __name__ == "__main__":
