@@ -25,7 +25,7 @@ def gueltiger_kurs(wert):
         raise Datenfehler("Der S&P-500-Kurs fehlt oder ist keine Zahl.") from None
     if not math.isfinite(kurs) or kurs <= 0:
         raise Datenfehler("Der S&P-500-Kurs ist ungültig.")
-    return kurs
+    return round(kurs, 2)
 
 
 def handelszeiten(zeitpunkt):
