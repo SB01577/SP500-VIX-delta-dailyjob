@@ -137,9 +137,8 @@ def csv_anhaengen(csv_datei, kurs, vix, zeitpunkt):
         if datei_ist_leer:
             writer.writerow([
                 "Datum", "Uhrzeit", "Kurs S&P500", "VIX S&P500",
-                "Gamma S&P500", "Delta S&P500",
             ])
-        writer.writerow([zeitpunkt.strftime("%d-%m-%Y"), zeitpunkt.strftime("%H:%M"), kurs, vix, "", ""])
+        writer.writerow([zeitpunkt.strftime("%d-%m-%Y"), zeitpunkt.strftime("%H:%M"), kurs, vix])
 
 
 def main():

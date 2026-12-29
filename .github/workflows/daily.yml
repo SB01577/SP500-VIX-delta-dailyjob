@@ -31,7 +31,7 @@ jobs:
       - name: CSV-Datei initialisieren
         run: |
           if [ ! -s "sp500_vix_tagesdaten.csv" ]; then
-            printf '%s\n' 'Datum,Uhrzeit,Kurs S&P500,VIX S&P500,Gamma S&P500,Delta S&P500' > sp500_vix_tagesdaten.csv
+            printf '%s\n' 'Datum,Uhrzeit,Kurs S&P500,VIX S&P500' > sp500_vix_tagesdaten.csv
             echo "CSV-Datei mit Spaltenüberschriften initialisiert."
           else
             echo "CSV-Datei ist bereits vorhanden und nicht leer."

@@ -173,12 +173,12 @@ class CsvTests(unittest.TestCase):
                     with path.open(newline="", encoding="utf-8") as file:
                         rows = list(csv.reader(file))
                     if not existing:
-                        self.assertEqual(rows[0], ["Datum", "Uhrzeit", "Kurs S&P500", "VIX S&P500", "Gamma S&P500", "Delta S&P500"])
+                        self.assertEqual(rows[0], ["Datum", "Uhrzeit", "Kurs S&P500", "VIX S&P500"])
                         self.assertEqual(len(rows), 2)
                     else:
                         self.assertEqual(rows[:2], [["header"], ["old", "row"]])
                         self.assertEqual(len(rows), 3)
-                    self.assertEqual(rows[-1], ["03-07-2025", "17:02", "6000.5", "15.25", "", ""])
+                    self.assertEqual(rows[-1], ["03-07-2025", "17:02", "6000.5", "15.25"])
 
     def test_keine_aenderung_bei_fehler_und_utc_zeit_nach_abruf(self):
         with tempfile.TemporaryDirectory() as directory:
