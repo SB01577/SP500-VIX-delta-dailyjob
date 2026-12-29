@@ -66,6 +66,24 @@ def yahoo_kurs(sitzung):
     return kurs
 
 
+def yahoo_schlusskurs(sitzungsdatum):
+    try:
+        daten = yf.Ticker("^GSPC").history(
+            start=sitzungsdatum.isoformat(),
+            end=(sitzungsdatum + timedelta(days=1)).isoformat(),
+            interval="1d", auto_adjust=False,
+        )
+    except Exception:
+        raise Datenfehler("Yahoo-Abruf fehlgeschlagen; Netzwerk und Yahoo-Verfügbarkeit prüfen.") from None
+    if daten.empty or "Close" not in daten:
+        raise Datenfehler("Yahoo lieferte keinen S&P-500-Schlusskurs.")
+    if [i.date() for i in daten.index] != [sitzungsdatum]:
+        raise Datenfehler("Yahoo-Schlusskurs gehört nicht zur letzten abgeschlossenen Sitzung.")
+    kurs = gueltiger_kurs(daten["Close"].iloc[-1])
+    print(f"Quelle: Yahoo Finance (^GSPC), Schlusskurs vom {sitzungsdatum.isoformat()}")
+    return kurs
+
+
 def fred_kurs(sitzungsdatum):
     api_key = os.environ.get("FRED_API_KEY")
     if not api_key:
@@ -95,6 +113,11 @@ def kurs_abrufen(zeitpunkt):
     sitzung, sitzungsdatum = handelszeiten(zeitpunkt)
     if sitzung is not None:
         return yahoo_kurs(sitzung)
+    # FRED veröffentlicht den Schlusskurs erst mit Verzögerung; Yahoo ist zuerst verfügbar.
+    try:
+        return yahoo_schlusskurs(sitzungsdatum)
+    except Datenfehler as fehler:
+        print(f"Hinweis: {fehler} Weiche auf FRED aus.", file=sys.stderr)
     return fred_kurs(sitzungsdatum)
 
 
