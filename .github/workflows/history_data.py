@@ -1,7 +1,7 @@
 """Einmaliger Backfill: Schlusskurse von S&P 500 und VIX der letzten Jahre in die CSV schreiben."""
 import csv
 import sys
-from datetime import date
+from datetime import date, datetime
 from pathlib import Path
 
 import yfinance as yf
@@ -29,6 +29,10 @@ def historie(jahre=10, heute=None):
     return [(tag, kurse[tag], vix[tag]) for tag in sorted(kurse.keys() & vix.keys())]
 
 
+def _sortschluessel(zeile):
+    return (datetime.strptime(zeile[0], "%d-%m-%Y"), zeile[1])
+
+
 def csv_zusammenfuehren(csv_datei, zeilen):
     vorhanden = []
     if csv_datei.exists() and csv_datei.stat().st_size > 0:
@@ -45,7 +49,7 @@ def csv_zusammenfuehren(csv_datei, zeilen):
     with csv_datei.open("w", newline="", encoding="utf-8") as datei:
         schreiber = csv.writer(datei)
         schreiber.writerow(KOPF)
-        schreiber.writerows(neu + vorhanden)
+        schreiber.writerows(sorted(neu + vorhanden, key=_sortschluessel, reverse=True))
     return len(neu)
 
 
