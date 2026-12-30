@@ -122,23 +122,20 @@ def kurs_abrufen(zeitpunkt, yahoo_symbol="^GSPC", fred_serie="SP500"):
 
 
 def csv_anhaengen(csv_datei, kurs, vix, zeitpunkt):
-    datei_ist_leer = not csv_datei.exists() or csv_datei.stat().st_size == 0
-    if not datei_ist_leer:
-        with csv_datei.open("rb") as datei:
-            datei.seek(-1, 2)
-            braucht_zeilenumbruch = datei.read(1) not in (b"\n", b"\r")
-    else:
-        braucht_zeilenumbruch = False
-
-    with csv_datei.open("a", newline="", encoding="utf-8") as datei:
-        if braucht_zeilenumbruch:
-            datei.write("\n")
+    """Fügt die neue Zeile direkt unter der Kopfzeile ein (neueste Daten oben)."""
+    kopf = ["Datum", "Uhrzeit", "Kurs S&P500", "VIX S&P500"]
+    zeilen = []
+    if csv_datei.exists() and csv_datei.stat().st_size > 0:
+        with csv_datei.open(newline="", encoding="utf-8") as datei:
+            gelesen = list(csv.reader(datei))
+        if gelesen:
+            kopf, zeilen = gelesen[0], [z for z in gelesen[1:] if z]
+    neue_zeile = [zeitpunkt.strftime("%d-%m-%Y"), zeitpunkt.strftime("%H:%M"), kurs, vix]
+    with csv_datei.open("w", newline="", encoding="utf-8") as datei:
         writer = csv.writer(datei)
-        if datei_ist_leer:
-            writer.writerow([
-                "Datum", "Uhrzeit", "Kurs S&P500", "VIX S&P500",
-            ])
-        writer.writerow([zeitpunkt.strftime("%d-%m-%Y"), zeitpunkt.strftime("%H:%M"), kurs, vix])
+        writer.writerow(kopf)
+        writer.writerow(neue_zeile)
+        writer.writerows(zeilen)
 
 
 def main():
