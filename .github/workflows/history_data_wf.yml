@@ -1,0 +1,42 @@
+name: history_data_wf
+
+on:
+  workflow_dispatch: # Einmaliger Backfill, nur manuell per Klick
+
+permissions:
+  contents: write
+
+concurrency:
+  group: daily-finance-data-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  backfill:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Repository laden
+        uses: actions/checkout@v4
+
+      - name: Python einrichten
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Pakete installieren
+        run: pip install yfinance
+
+      - name: Historische Daten laden
+        run: python .github/workflows/history_data.py
+
+      - name: Ergebnisse speichern
+        run: |
+          git config user.name "github-actions"
+          git config user.email "github-actions@github.com"
+          git add sp500_vix_tagesdaten.csv
+          if git diff --cached --quiet; then
+            echo "Keine Änderungen an der CSV-Datei zu speichern."
+            exit 0
+          fi
+          git commit -m "Historische Daten S&P500 & VIX"
+          git pull --rebase --autostash origin "${{ github.ref_name }}"
+          git push
